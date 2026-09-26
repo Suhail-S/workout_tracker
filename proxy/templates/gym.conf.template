@@ -1,0 +1,44 @@
+# The workout tracker. Only the host names in GYM_HOST are served (space separated, e.g.
+# "gym.local gym.home <server-ip>" — the .local ones are announced via mDNS, any other name needs
+# a DNS record on the router pointing at this server).
+#
+# https://gym.home:8443 is the real site (HTTPS is what lets Android install it as an app);
+# http://gym.home just forwards there, so typing the name without a port still works.
+
+server {
+    listen 80;
+    server_name ${GYM_HOST};
+    access_log /var/log/nginx/access.log lab;
+    return 301 https://$host:${HTTPS_PORT}$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${GYM_HOST};
+    access_log /var/log/nginx/access.log lab;
+    ssl_certificate     /etc/nginx/tls/server.crt;
+    ssl_certificate_key /etc/nginx/tls/server.key;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:1m;
+    ssl_session_timeout 1d;
+
+    client_max_body_size 1m;
+
+    # the home CA, for a phone that has not trusted it yet
+    location = /ca.crt {
+        root /etc/nginx/tls;
+        default_type application/x-x509-ca-cert;
+    }
+
+    location / {
+        proxy_no_cache 1;
+        proxy_cache_bypass 1;
+        proxy_pass http://workout:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}

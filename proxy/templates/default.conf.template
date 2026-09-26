@@ -1,0 +1,21 @@
+# Access log with the site name, so the lab map can tell gym / lab traffic apart (read from container logs).
+log_format lab '$remote_addr $host "$request" $status $body_bytes_sent "$http_user_agent"';
+
+# Catch-all: anything that is not one of the gym / lab host names (including the bare server IP)
+# gets nothing, on both ports. Rendered by the nginx image's entrypoint (envsubst).
+server {
+    listen 80 default_server;
+    server_name _;
+
+    # close the connection without a response: no hint about which names exist
+    return 444;
+}
+
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name _;
+    ssl_certificate     /etc/nginx/tls/server.crt;
+    ssl_certificate_key /etc/nginx/tls/server.key;
+    return 444;
+}
