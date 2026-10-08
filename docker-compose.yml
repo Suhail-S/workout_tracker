@@ -1,0 +1,57 @@
+services:
+  # nginx on ports 80 and 8443. The gym is served over HTTPS on 8443 (certificate in ./tls, signed by
+  # the home CA); port 80 forwards gym names there and serves the lab dashboard. Every other host
+  # name (including the bare server IP) gets nothing.
+  proxy:
+    image: nginx:1.27-alpine
+    container_name: workout-proxy
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-8443}:443"
+    volumes:
+      - ./proxy/templates:/etc/nginx/templates:ro
+      - ./tls:/etc/nginx/tls:ro
+    environment:
+      - GYM_HOST=${GYM_HOST:-gym.local}
+      - LAB_HOST=${LAB_HOST:-lab.local}
+      - CITY_HOST=${CITY_HOST:-city.home city.local}
+      - CITY_UPSTREAM=${CITY_UPSTREAM:-http://127.0.0.1:8090}
+      - HTTPS_PORT=${HTTPS_PORT:-8443}
+    depends_on:
+      - workout
+    networks:
+      - default
+      - lab        # reach the dashboard stack's Grafana for http://lab.local
+    restart: unless-stopped
+
+  workout:
+    build: .
+    container_name: workout-tracker
+    expose:
+      - "8080"
+    volumes:
+      - ./data:/data
+    environment:
+      - DB_PATH=/data/workout.db
+    restart: unless-stopped
+
+  # Announces GYM_HOST on the LAN (mDNS). Needs the host network for multicast.
+  # MDNS_HOSTS accepts several space-separated .local names if you ever add more sites.
+  mdns:
+    build: ./mdns
+    container_name: workout-mdns
+    network_mode: host
+    environment:
+      - MDNS_HOSTS=${GYM_HOST:-gym.local}
+    restart: unless-stopped
+    healthcheck:
+      # avahi must be listening on 5353; if it dies the container is marked unhealthy
+      test: ["CMD-SHELL", "pgrep -f avahi-daemon >/dev/null && netstat -lnu 2>/dev/null | grep -q ':5353'"]
+      interval: 30s
+      timeout: 5s
+      start_period: 150s
+
+networks:
+  lab:
+    name: lab_default
+    external: true
