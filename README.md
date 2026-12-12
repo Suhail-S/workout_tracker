@@ -4,9 +4,23 @@ Self-hosted workout tracker for the family. Everyone picks their profile on the 
 logs sets and weights against their own routine, gets a nudge when it is time to add weight,
 and sees their stats. Runs on the home server in Docker; phones open it at **http://gym.local**.
 
-## Run it
+## Screenshots
+
+Taken from a demo instance filled with the built-in sample data (`server/src/sample.js`).
+
+<table><tr>
+<td align="center" valign="top"><img src="docs/screenshots/profiles.png" width="200" alt="1. Pick who is training"><br><sub>1. Pick who is training</sub></td>
+<td align="center" valign="top"><img src="docs/screenshots/workout.png" width="200" alt="2. Log sets; the card says when to add weight"><br><sub>2. Log sets; the card says when to add weight</sub></td>
+<td align="center" valign="top"><img src="docs/screenshots/stats.png" width="200" alt="3. Streaks, weekly sessions, steps"><br><sub>3. Streaks, weekly sessions, steps</sub></td>
+<td align="center" valign="top"><img src="docs/screenshots/routine.png" width="200" alt="4. Edit days, schedule and settings"><br><sub>4. Edit days, schedule and settings</sub></td>
+</tr></table>
+
+## Install and run
+
+Needs Docker with the Compose plugin on a machine in your home network. Nothing else is installed on the host.
 
 ```sh
+git clone https://github.com/Suhail-S/workout_tracker.git && cd workout_tracker
 cp .env.example .env        # optional: change the port or the names
 docker compose up -d --build
 ```
